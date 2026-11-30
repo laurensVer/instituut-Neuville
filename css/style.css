@@ -540,3 +540,11 @@ strong { font-weight: 500; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .reveal { opacity: 1; transform: none; }
 }
+
+/* ---------- Formulier: extra knoppen en spamveld ---------- */
+.hp-field { position: absolute !important; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.form-actions .btn-primary { grid-column: 1 / -1; }
+.is-desktop .form-actions { grid-template-columns: 1fr; }
+.form-actions .btn.is-busy { opacity: .7; cursor: progress; }
+.form-actions .btn:disabled { cursor: default; }
+.form-note { margin: 0; font-size: .82rem; color: var(--ink-soft); text-align: center; }

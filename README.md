@@ -25,10 +25,17 @@ en surf naar http://localhost:8000.
 
 ## Afsprakenformulier
 
-Het formulier verstuurt zelf niets. Het zet de aanvraag klaar in WhatsApp of in de
-berichten-app (sms) van de bezoeker, die het bericht dan zelf verstuurt. Er worden dus
-geen persoonsgegevens op een server opgeslagen. Het telefoonnummer staat bovenaan het
-formulierdeel in `js/main.js` (`PHONE_INTL`).
+Het formulier heeft drie manieren om een aanvraag te versturen:
+
+- **Via de website** – de aanvraag komt rechtstreeks als e-mail bij de zaakvoerder toe,
+  via [Web3Forms](https://web3forms.com) (gratis, 250 aanvragen per maand). Daarvoor moet
+  bovenaan het formulierdeel in `js/main.js` de toegangssleutel ingevuld worden
+  (`WEB3FORMS_KEY`). Zolang die leeg is, opent de knop het e-mailprogramma van de bezoeker.
+- **Via WhatsApp** – de aanvraag staat klaar in WhatsApp; de bezoeker verstuurt ze zelf.
+- **Via sms** – idem in de berichten-app (enkel zichtbaar op gsm/tablet).
+
+Op een computer is "Verstuur via de website" de hoofdknop, op een gsm WhatsApp.
+Telefoonnummer en e-mailadres staan bovenaan het formulierdeel in `js/main.js`.
 
 ## Online zetten
 

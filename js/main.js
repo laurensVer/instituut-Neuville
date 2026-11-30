@@ -164,6 +164,13 @@
 
   var PHONE_INTL = "32477501989"; // 0477 50 19 89
   var PHONE_LOCAL = "0477 50 19 89";
+  var EMAIL = "charlotte.neuville2004@gmail.com";
+
+  // Toegangssleutel van Web3Forms (gratis, aan te maken op web3forms.com met het
+  // e-mailadres waarop de aanvragen moeten toekomen). Zolang dit leeg is, opent
+  // "Verstuur via de website" het e-mailprogramma van de bezoeker als noodoplossing.
+  var WEB3FORMS_KEY = "";
+
   var AUTO_OPEN = false; // WhatsApp of berichten meteen openen na versturen
 
   var ua = navigator.userAgent;
@@ -171,6 +178,21 @@
   var isMobile = isIOS || /Android|Mobile/i.test(ua);
   var inFrame = false;
   try { inFrame = window.self !== window.top; } catch (err) { inFrame = true; }
+
+  var actions = form.querySelector(".form-actions");
+  var btnWeb = actions.querySelector('[value="web"]');
+  var btnWa = actions.querySelector('[value="whatsapp"]');
+  var btnSms = actions.querySelector('[value="sms"]');
+
+  // Gsm: WhatsApp als hoofdknop. Computer: versturen via de website als hoofdknop, geen sms.
+  if (isMobile) {
+    btnWa.className = "btn btn-primary";
+    btnWeb.className = "btn btn-ghost";
+    actions.insertBefore(btnWa, btnWeb);
+  } else {
+    btnSms.hidden = true;
+    form.classList.add("is-desktop");
+  }
 
   // Sms-link die werkt op iPhone én Android: sms:+32...?&body=...
   function smsUrl(text) {
@@ -187,14 +209,48 @@
   }
 
   // Onthoud op welke knop geklikt werd (e.submitter werkt niet in oudere Safari)
-  var chosen = "whatsapp";
-  form.querySelectorAll('button[type="submit"]').forEach(function (btn) {
-    btn.addEventListener("click", function () { chosen = btn.value || "whatsapp"; });
+  var chosen = isMobile ? "whatsapp" : "web";
+  actions.querySelectorAll('button[type="submit"]').forEach(function (btn) {
+    btn.addEventListener("click", function () { chosen = btn.value || chosen; });
   });
+
+  function setError(text, focusEl) {
+    status.className = "form-status error";
+    status.textContent = text;
+    if (focusEl) focusEl.focus();
+  }
+
+  function showResult(msg, url, label, newWindow, hintText) {
+    status.className = "form-status ok";
+    status.textContent = "";
+    var p = document.createElement("span");
+    p.textContent = msg;
+    status.appendChild(p);
+    if (url) {
+      var link = document.createElement("a");
+      link.href = url;
+      link.className = "btn btn-primary status-link";
+      link.textContent = label;
+      if (newWindow) { link.target = "_blank"; link.rel = "noopener"; }
+      status.appendChild(link);
+    }
+    if (hintText) {
+      var hint = document.createElement("small");
+      hint.textContent = hintText;
+      status.appendChild(hint);
+    }
+  }
+
+  function setBusy(busy) {
+    actions.querySelectorAll("button").forEach(function (b) { b.disabled = busy; });
+    btnWeb.classList.toggle("is-busy", busy);
+  }
 
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     var via = (e.submitter && e.submitter.value) || chosen;
+
+    // Verplichte velden
     var ok = true;
     form.querySelectorAll("[required]").forEach(function (el) {
       var valid = el.value.trim() !== "";
@@ -202,10 +258,22 @@
       if (!valid) ok = false;
     });
     if (!ok) {
-      status.className = "form-status error";
-      status.textContent = "Vul de aangeduide velden nog in.";
-      var first = form.querySelector(".invalid input, .invalid select");
-      if (first) first.focus();
+      setError("Vul de aangeduide velden nog in.", form.querySelector(".invalid input, .invalid select"));
+      return;
+    }
+
+    var tel = document.getElementById("telefoon");
+    var mail = document.getElementById("email");
+    // Via de website: ik moet je kunnen terugcontacteren
+    if (via === "web" && !tel.value.trim() && !mail.value.trim()) {
+      tel.closest(".field").classList.add("invalid");
+      mail.closest(".field").classList.add("invalid");
+      setError("Vul je telefoonnummer of e-mailadres in, zodat ik je kan contacteren.", tel);
+      return;
+    }
+    if (mail.value.trim() && !mail.checkValidity()) {
+      mail.closest(".field").classList.add("invalid");
+      setError("Dit e-mailadres lijkt niet te kloppen.", mail);
       return;
     }
 
@@ -225,37 +293,73 @@
       "Voorkeursmoment: " + d.get("moment")
     ];
     if (d.get("telefoon")) lines.push("Telefoon: " + d.get("telefoon"));
+    if (d.get("email")) lines.push("E-mail: " + d.get("email"));
     if (d.get("bericht")) lines.push("", d.get("bericht"));
-    var text = encodeURIComponent(lines.join("\n"));
+    var plain = lines.join("\n");
+    var text = encodeURIComponent(plain);
+    var subject = "Afspraakaanvraag – " + d.get("naam");
+    var mailtoUrl = "mailto:" + EMAIL + "?subject=" + encodeURIComponent(subject) + "&body=" + text;
+
+    if (via === "web") {
+      // Geen sleutel ingesteld: noodoplossing via het e-mailprogramma
+      if (!WEB3FORMS_KEY) {
+        showResult("Je aanvraag staat klaar als e-mail. Verstuur ze vanuit je e-mailprogramma en ik laat je snel iets weten.",
+          mailtoUrl, "Open e-mail", false,
+          "Opent er niets? Stuur dan een mailtje naar " + EMAIL + " of bel " + PHONE_LOCAL + ".");
+        if (AUTO_OPEN) window.location.href = mailtoUrl;
+        return;
+      }
+      if (d.get("botcheck")) return; // spam
+
+      setBusy(true);
+      status.className = "form-status";
+      status.textContent = "Bezig met versturen…";
+      var payload = {
+        access_key: WEB3FORMS_KEY,
+        subject: subject,
+        from_name: "Website Instituut Neuville",
+        Naam: d.get("naam"),
+        Telefoon: d.get("telefoon") || "-",
+        "E-mail": d.get("email") || "-",
+        Behandeling: d.get("behandeling"),
+        Voorkeursdatum: datum || "geen voorkeur",
+        Voorkeursmoment: d.get("moment"),
+        Bericht: d.get("bericht") || "-"
+      };
+      if (d.get("email")) payload.replyto = d.get("email");
+
+      fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(payload)
+      })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok || res.j.success === false) throw new Error(res.j.message || "Versturen mislukt");
+          form.reset();
+          showResult("Bedankt! Je aanvraag is goed bij mij toegekomen. Ik neem zo snel mogelijk contact met je op om je afspraak te bevestigen.");
+        })
+        .catch(function () {
+          showResult("Het versturen is helaas niet gelukt. Probeer het via e-mail of WhatsApp, of bel me even.",
+            mailtoUrl, "Verstuur via e-mail", false,
+            "Of bel/sms naar " + PHONE_LOCAL + ".");
+        })
+        .then(function () { setBusy(false); });
+      return;
+    }
 
     var url, label, msg;
     if (via === "sms") {
       url = smsUrl(text);
       label = "Open berichten";
-      msg = "Je aanvraag staat klaar in je berichten-app. Druk daar op versturen en we laten je snel iets weten.";
+      msg = "Je aanvraag staat klaar in je berichten-app. Druk daar op versturen en ik laat je snel iets weten.";
     } else {
       url = "https://wa.me/" + PHONE_INTL + "?text=" + text;
       label = "Open WhatsApp";
-      msg = "Je aanvraag staat klaar in WhatsApp. Druk daar op versturen en we laten je snel iets weten.";
+      msg = "Je aanvraag staat klaar in WhatsApp. Druk daar op versturen en ik laat je snel iets weten.";
     }
-
-    // Toon altijd ook een knop, voor als het automatisch openen niet lukt
-    status.className = "form-status ok";
-    status.textContent = "";
-    var p = document.createElement("span");
-    p.textContent = msg;
-    var link = document.createElement("a");
-    link.href = url;
-    link.className = "btn btn-primary status-link";
-    link.textContent = label;
-    if (via !== "sms" || inFrame) { link.target = "_blank"; link.rel = "noopener"; }
-    status.appendChild(p);
-    status.appendChild(link);
-    if (via === "sms" && !isMobile) {
-      var hint = document.createElement("small");
-      hint.textContent = "Zit je aan een computer? Daar werkt sms vaak niet. Gebruik dan WhatsApp of bel/sms naar " + PHONE_LOCAL + " vanaf je gsm.";
-      status.appendChild(hint);
-    }
+    showResult(msg, url, label, via !== "sms" || inFrame,
+      via === "sms" && !isMobile ? "Zit je aan een computer? Daar werkt sms vaak niet. Gebruik dan WhatsApp of verstuur via de website." : "");
 
     if (AUTO_OPEN) window.location.href = url;
   });
@@ -263,6 +367,10 @@
   form.addEventListener("input", function (e) {
     var f = e.target.closest(".field");
     if (f) f.classList.remove("invalid");
+    if (e.target.id === "telefoon" || e.target.id === "email") {
+      document.getElementById("telefoon").closest(".field").classList.remove("invalid");
+      document.getElementById("email").closest(".field").classList.remove("invalid");
+    }
   });
 
   /* ---------- Jaartal ---------- */
