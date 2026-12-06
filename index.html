@@ -440,9 +440,27 @@
             </select>
           </div>
           <div class="field-row">
-            <div class="field">
-              <label for="datum">Voorkeursdatum</label>
-              <input type="date" id="datum" name="datum">
+            <div class="field date-field">
+              <label for="datum-knop" id="datum-label">Voorkeursdatum</label>
+              <button type="button" class="date-trigger" id="datum-knop" aria-haspopup="dialog" aria-expanded="false" aria-controls="datepicker">
+                <span class="date-value is-empty">Kies een datum</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+              </button>
+              <input type="hidden" id="datum" name="datum">
+              <div class="datepicker-backdrop" hidden></div>
+              <div class="datepicker" id="datepicker" role="dialog" aria-modal="false" aria-labelledby="dp-title" hidden>
+                <div class="dp-head">
+                  <button type="button" class="dp-nav dp-prev" aria-label="Vorige maand">‹</button>
+                  <p class="dp-title" id="dp-title" aria-live="polite"></p>
+                  <button type="button" class="dp-nav dp-next" aria-label="Volgende maand">›</button>
+                </div>
+                <div class="dp-weekdays" aria-hidden="true"><span>ma</span><span>di</span><span>wo</span><span>do</span><span>vr</span><span>za</span><span>zo</span></div>
+                <div class="dp-grid" role="grid" aria-labelledby="dp-title"></div>
+                <div class="dp-foot">
+                  <button type="button" class="dp-clear">Geen voorkeur</button>
+                  <button type="button" class="dp-close">Sluiten</button>
+                </div>
+              </div>
             </div>
             <div class="field">
               <label for="moment">Voorkeursmoment</label>

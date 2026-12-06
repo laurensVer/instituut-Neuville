@@ -99,6 +99,47 @@ strong { font-weight: 500; }
   .form-actions .send-direct svg { display: none; }
 }
 
+/* Kalender */
+.date-field { position: relative; }
+.date-trigger {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  font: inherit; font-weight: 400; font-size: 1rem; color: var(--ink); text-align: left;
+  padding: .85em 1em; border-radius: 12px; border: 1px solid var(--line); background: var(--cream);
+  transition: border-color .2s, box-shadow .2s, background .2s;
+}
+.date-trigger:hover { border-color: var(--blush-300); }
+.date-trigger[aria-expanded="true"], .date-trigger:focus-visible { outline: none; border-color: var(--rose-500); background: #fff; box-shadow: 0 0 0 4px rgba(184, 90, 112, .12); }
+.date-trigger svg { width: 20px; height: 20px; flex: 0 0 auto; fill: none; stroke: var(--rose-500); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.date-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.date-value.is-empty { color: var(--ink-soft); }
+.datepicker {
+  position: absolute; z-index: 30; top: calc(100% + 8px); left: 0; width: 320px; max-width: calc(100vw - 32px);
+  background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 18px 50px rgba(120, 60, 75, .18);
+  padding: 16px; animation: fade .2s ease;
+}
+.datepicker-backdrop { display: none; }
+.dp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.dp-title { margin: 0; font-family: var(--font-serif); font-size: 1.2rem; text-transform: capitalize; }
+.dp-nav {
+  width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: #fff;
+  font-size: 1.4rem; line-height: 1; display: grid; place-items: center; color: var(--rose-600); transition: background .2s;
+}
+.dp-nav:hover:not(:disabled) { background: var(--blush-100); }
+.dp-nav:disabled { opacity: .3; cursor: default; }
+.dp-weekdays, .dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.dp-weekdays span { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--sage-600); padding: 6px 0; }
+.dp-day {
+  aspect-ratio: 1; border: 0; border-radius: 50%; background: transparent; font-size: .95rem; font-weight: 400;
+  display: grid; place-items: center; transition: background .15s, color .15s;
+}
+.dp-day:hover:not(:disabled) { background: var(--blush-100); color: var(--rose-600); }
+.dp-day:disabled { color: #cfc6c8; cursor: default; }
+.dp-day.is-today { box-shadow: inset 0 0 0 1px var(--rose-500); }
+.dp-day.is-selected { background: var(--rose-500); color: #fff; box-shadow: none; }
+.dp-foot { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.dp-foot button { border: 0; background: none; font-size: .88rem; color: var(--rose-600); padding: 6px 4px; }
+.dp-foot button:hover { text-decoration: underline; }
+
 /* Bel-kaart */
 .call-card {
   max-width: 100%;
@@ -547,6 +588,12 @@ strong { font-weight: 500; }
   .booking-form { gap: 14px; }
   .field-row { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .call-text strong { font-size: 1.6rem; }
+  .datepicker {
+    position: fixed; top: auto; left: 12px; right: 12px; width: auto; max-width: none; z-index: 120;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px)); padding: 18px 16px 12px; border-radius: 22px;
+  }
+  .datepicker-backdrop:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 110; background: rgba(47, 42, 44, .35); }
+  .dp-day { font-size: 1.05rem; }
   .call-icon { width: 48px; height: 48px; }
   .map-wrap { aspect-ratio: 4 / 3; }
 }

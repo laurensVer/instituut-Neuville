@@ -159,8 +159,113 @@
   /* ---------- Afspraakformulier ---------- */
   var form = document.getElementById("booking-form");
   var status = form.querySelector(".form-status");
+  /* ---------- Kalender voor de voorkeursdatum ---------- */
   var dateInput = document.getElementById("datum");
-  dateInput.min = new Date().toISOString().split("T")[0];
+  var dpTrigger = document.getElementById("datum-knop");
+  var dpValue = dpTrigger.querySelector(".date-value");
+  var dp = document.getElementById("datepicker");
+  var dpBackdrop = form.querySelector(".datepicker-backdrop");
+  var dpGrid = dp.querySelector(".dp-grid");
+  var dpTitle = dp.querySelector(".dp-title");
+  var dpPrev = dp.querySelector(".dp-prev");
+  var MONTHS = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
+  var today = new Date(); today.setHours(0, 0, 0, 0);
+  var maxDate = new Date(today); maxDate.setMonth(maxDate.getMonth() + 6);
+  var viewYear = today.getFullYear(), viewMonth = today.getMonth();
+  var selected = null, focusDate = null;
+
+  function iso(dt) {
+    return dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
+  }
+  function sameDay(a, b) { return a && b && a.getTime() === b.getTime(); }
+
+  function renderDp() {
+    dpTitle.textContent = MONTHS[viewMonth] + " " + viewYear;
+    dpPrev.disabled = viewYear === today.getFullYear() && viewMonth === today.getMonth();
+    dp.querySelector(".dp-next").disabled = new Date(viewYear, viewMonth + 1, 1) > maxDate;
+    dpGrid.innerHTML = "";
+    var first = new Date(viewYear, viewMonth, 1);
+    var offset = (first.getDay() + 6) % 7; // maandag eerst
+    var days = new Date(viewYear, viewMonth + 1, 0).getDate();
+    for (var i = 0; i < offset; i++) {
+      var empty = document.createElement("span");
+      empty.className = "dp-empty";
+      dpGrid.appendChild(empty);
+    }
+    for (var day = 1; day <= days; day++) {
+      var dt = new Date(viewYear, viewMonth, day);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "dp-day";
+      b.textContent = day;
+      b.dataset.date = iso(dt);
+      b.setAttribute("aria-label", dt.toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
+      if (dt < today || dt > maxDate) b.disabled = true;
+      if (sameDay(dt, today)) b.classList.add("is-today");
+      if (sameDay(dt, selected)) { b.classList.add("is-selected"); b.setAttribute("aria-pressed", "true"); }
+      b.tabIndex = sameDay(dt, focusDate) ? 0 : -1;
+      dpGrid.appendChild(b);
+    }
+  }
+
+  function openDp() {
+    focusDate = selected || today;
+    viewYear = focusDate.getFullYear(); viewMonth = focusDate.getMonth();
+    renderDp();
+    dp.hidden = false;
+    dpBackdrop.hidden = false;
+    dpTrigger.setAttribute("aria-expanded", "true");
+    var f = dpGrid.querySelector('[tabindex="0"]');
+    if (f) f.focus();
+  }
+  function closeDp(returnFocus) {
+    dp.hidden = true;
+    dpBackdrop.hidden = true;
+    dpTrigger.setAttribute("aria-expanded", "false");
+    if (returnFocus) dpTrigger.focus();
+  }
+  function setDate(dt) {
+    selected = dt;
+    dateInput.value = dt ? iso(dt) : "";
+    dpValue.textContent = dt ? dt.toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long" }) : "Kies een datum";
+    dpValue.classList.toggle("is-empty", !dt);
+  }
+
+  dpTrigger.addEventListener("click", function () { dp.hidden ? openDp() : closeDp(false); });
+  dpPrev.addEventListener("click", function () { viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } focusDate = null; renderDp(); });
+  dp.querySelector(".dp-next").addEventListener("click", function () { viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } focusDate = null; renderDp(); });
+  dp.querySelector(".dp-clear").addEventListener("click", function () { setDate(null); closeDp(true); });
+  dp.querySelector(".dp-close").addEventListener("click", function () { closeDp(true); });
+  dpBackdrop.addEventListener("click", function () { closeDp(false); });
+  dpGrid.addEventListener("click", function (e) {
+    var b = e.target.closest(".dp-day");
+    if (!b || b.disabled) return;
+    var p = b.dataset.date.split("-");
+    setDate(new Date(+p[0], +p[1] - 1, +p[2]));
+    closeDp(true);
+  });
+  dpGrid.addEventListener("keydown", function (e) {
+    var b = e.target.closest(".dp-day");
+    if (!b) return;
+    var p = b.dataset.date.split("-");
+    var cur = new Date(+p[0], +p[1] - 1, +p[2]);
+    var step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    cur.setDate(cur.getDate() + step);
+    if (cur < today || cur > maxDate) return;
+    focusDate = cur; viewYear = cur.getFullYear(); viewMonth = cur.getMonth();
+    renderDp();
+    var f = dpGrid.querySelector('[tabindex="0"]');
+    if (f) f.focus();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !dp.hidden) closeDp(true);
+  });
+  document.addEventListener("click", function (e) {
+    if (!dp.hidden && !e.target.closest(".date-field")) closeDp(false);
+  });
+  form.addEventListener("reset", function () { setDate(null); });
 
   var PHONE_INTL = "32477501989"; // 0477 50 19 89
   var AUTO_OPEN = true; // WhatsApp of berichten meteen openen na versturen
