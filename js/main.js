@@ -206,11 +206,11 @@
       var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
       url = "sms:+" + PHONE_INTL + (isIOS ? "&" : "?") + "body=" + text;
       label = "Open berichten";
-      msg = "Je aanvraag staat klaar in je berichten-app. Druk daar op versturen en we laten je snel iets weten.";
+      msg = "Je aanvraag staat klaar in je berichten-app. Druk daar op versturen en ik laat je snel iets weten.";
     } else {
       url = "https://wa.me/" + PHONE_INTL + "?text=" + text;
       label = "Open WhatsApp";
-      msg = "Je aanvraag staat klaar in WhatsApp. Druk daar op versturen en we laten je snel iets weten.";
+      msg = "Je aanvraag staat klaar in WhatsApp. Druk daar op versturen en ik laat je snel iets weten.";
     }
 
     // Toon altijd ook een knop, voor als het automatisch openen niet lukt
