@@ -164,6 +164,10 @@
 
   var PHONE_INTL = "32477501989"; // 0477 50 19 89
   var AUTO_OPEN = true; // WhatsApp of berichten meteen openen na versturen
+  // Aanvragen via "Verstuur aanvraag" komen als e-mail binnen via FormSubmit.
+  // De eerste aanvraag stuurt een activatiemail naar dit adres: één keer bevestigen.
+  var FORM_ENDPOINT = "https://formsubmit.co/ajax/charlotte.neuville2004@gmail.com";
+  var SEND_FOR_REAL = true;
 
   form.addEventListener("submit", function (e) {
     e.preventDefault();
@@ -201,6 +205,19 @@
     if (d.get("bericht")) lines.push("", d.get("bericht"));
     var text = encodeURIComponent(lines.join("\n"));
 
+    if (via === "direct") {
+      var tel = document.getElementById("telefoon");
+      if (tel.value.trim().length < 9) {
+        tel.closest(".field").classList.add("invalid");
+        status.className = "form-status error";
+        status.textContent = "Vul je telefoonnummer in, zodat ik je kan terugbellen.";
+        tel.focus();
+        return;
+      }
+      sendDirect(d, datum, e.submitter);
+      return;
+    }
+
     var url, label, msg;
     if (via === "sms") {
       var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -231,6 +248,52 @@
 
     if (AUTO_OPEN) window.location.href = url;
   });
+
+  function sendDirect(d, datum, button) {
+    var naam = String(d.get("naam")).trim();
+    var payload = {
+      "Naam": naam,
+      "Telefoon": d.get("telefoon"),
+      "Behandeling": d.get("behandeling"),
+      "Voorkeursdatum": datum || "geen voorkeur",
+      "Voorkeursmoment": d.get("moment"),
+      "Bericht": d.get("bericht") || "-",
+      _subject: "Nieuwe afspraakaanvraag: " + naam + " (" + d.get("behandeling") + ")",
+      _template: "table",
+      _captcha: "false",
+      _honey: d.get("_honey") || ""
+    };
+    var buttons = form.querySelectorAll("button[type=submit]");
+    var oldLabel = button ? button.innerHTML : "";
+    buttons.forEach(function (b) { b.disabled = true; });
+    if (button) button.textContent = "Bezig met versturen…";
+    status.className = "form-status";
+    status.textContent = "";
+
+    function done(ok) {
+      buttons.forEach(function (b) { b.disabled = false; });
+      if (button) button.innerHTML = oldLabel;
+      if (ok) {
+        status.className = "form-status ok";
+        status.textContent = "Bedankt, " + naam + "! Je aanvraag is verstuurd. Ik neem zo snel mogelijk contact met je op via " + d.get("telefoon") + ".";
+        form.reset();
+      } else {
+        status.className = "form-status error";
+        status.textContent = "Het versturen is niet gelukt. Probeer het later opnieuw, of bel me gerust op 0477 50 19 89.";
+      }
+    }
+
+    if (!SEND_FOR_REAL) { setTimeout(function () { done(true); }, 600); return; }
+
+    fetch(FORM_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify(payload)
+    })
+      .then(function (res) { return res.json().then(function (data) { return res.ok && String(data.success) === "true"; }); })
+      .then(done)
+      .catch(function () { done(false); });
+  }
 
   form.addEventListener("input", function (e) {
     var f = e.target.closest(".field");
