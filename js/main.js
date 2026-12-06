@@ -375,7 +375,7 @@
     status.className = "form-status";
     status.textContent = "";
 
-    function done(ok) {
+    function done(ok, reason) {
       buttons.forEach(function (b) { b.disabled = false; });
       if (button) button.innerHTML = oldLabel;
       if (ok) {
@@ -385,6 +385,14 @@
       } else {
         status.className = "form-status error";
         status.textContent = "Het versturen is niet gelukt. Probeer het later opnieuw, of bel me gerust op 0477 50 19 89.";
+        if (reason) {
+          var info = document.createElement("small");
+          info.className = "form-error-detail";
+          info.textContent = "Melding: " + reason;
+          status.appendChild(document.createElement("br"));
+          status.appendChild(info);
+          if (window.console) console.warn("Formulier niet verstuurd:", reason);
+        }
       }
     }
 
@@ -395,9 +403,15 @@
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
       body: JSON.stringify(payload)
     })
-      .then(function (res) { return res.json().then(function (data) { return res.ok && String(data.success) === "true"; }); })
-      .then(done)
-      .catch(function () { done(false); });
+      .then(function (res) {
+        return res.text().then(function (body) {
+          var data = {};
+          try { data = JSON.parse(body); } catch (err) { data = { message: "HTTP " + res.status }; }
+          var ok = res.ok && String(data.success) === "true";
+          done(ok, ok ? "" : (data.message || ("HTTP " + res.status)));
+        });
+      })
+      .catch(function (err) { done(false, "geen verbinding (" + (err && err.message ? err.message : "onbekend") + ")"); });
   }
 
   form.addEventListener("input", function (e) {

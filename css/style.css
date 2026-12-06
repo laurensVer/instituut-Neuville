@@ -423,6 +423,7 @@ strong { font-weight: 500; }
 .form-status.ok { display: grid; justify-items: center; gap: 10px; padding: 16px; border-radius: 14px; background: var(--blush-50); border: 1px solid var(--line); color: var(--ink); }
 .form-status small { color: var(--ink-soft); font-size: .82rem; }
 .form-status.error { color: #b03a2e; }
+.form-error-detail { display: inline-block; margin-top: 6px; font-size: .78rem; color: var(--ink-soft); }
 
 /* ---------- Contact ---------- */
 .contact { background: var(--blush-50); }
